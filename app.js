@@ -521,16 +521,28 @@
       const glowColor = isLift ? "#22c55e" : routeColor(item, true);
 
       // Zero dublowania kolorowych linii na trasach!
-      // - Czynne wyciągi: cienki, jasny przerywany ślad jadący w górę po oryginalnej czarnej linii.
-      // - Trasy i nieczynne wyciągi: niewidoczna w spoczynku (oryginał mapy zostaje 100% czysty),
-      //   a po najechaniu lub w trybie "tylko czynne" pojawia się miękka poświata.
+      // - Czynne wyciągi: jadące w górę czarne kropeczki (z delikatną białą obwódką, żeby były czytelne na każdym zoomie).
+      // - Trasy i nieczynne wyciągi: niewidoczna w spoczynku, po najechaniu miękka poświata.
+      let liftHaloLine = null;
+      if (isLift && isOpen && !dimmed) {
+        liftHaloLine = L.polyline(latlngs, {
+          color: "#ffffff",
+          weight: 7.5,
+          opacity: 0.9,
+          dashArray: "0.1 18",
+          className: "lift-dots",
+          lineCap: "round",
+          interactive: false,
+        }).addTo(overlayGroup);
+      }
+
       const baseStyle = () => {
         if (isLift && isOpen && !dimmed) {
           return {
-            color: "#4ade80",
-            weight: 2.5,
-            opacity: 0.92,
-            dashArray: "5 9",
+            color: "#0f172a",
+            weight: 4.5,
+            opacity: 0.95,
+            dashArray: "0.1 18",
           };
         }
         if (openOnlyMode && isOpen) {
@@ -551,7 +563,7 @@
 
       const visibleLine = L.polyline(latlngs, {
         ...baseStyle(),
-        className: isOpen && isLift ? "lift-moving" : "",
+        className: isOpen && isLift ? "lift-dots" : "",
         lineCap: "round",
         lineJoin: "round",
         interactive: false,
@@ -584,15 +596,21 @@
       }).addTo(overlayGroup);
 
       const highlight = () => {
-        visibleLine.setStyle({
-          color: glowColor,
-          weight: isLift ? 5 : 9,
-          opacity: isLift ? 0.95 : 0.42,
-          dashArray: isLift && isOpen ? "5 9" : null,
-        });
+        if (isLift && isOpen) {
+          if (liftHaloLine) liftHaloLine.setStyle({ color: "#4ade80", weight: 9, opacity: 0.95 });
+          visibleLine.setStyle({ color: "#0f172a", weight: 5.5, opacity: 1, dashArray: "0.1 18" });
+        } else {
+          visibleLine.setStyle({
+            color: glowColor,
+            weight: isLift ? 5 : 9,
+            opacity: isLift ? 0.5 : 0.42,
+            dashArray: null,
+          });
+        }
         marker.getElement()?.querySelector(".status-pin")?.classList.add("highlighted");
       };
       const unhighlight = () => {
+        if (liftHaloLine) liftHaloLine.setStyle({ color: "#ffffff", weight: 7.5, opacity: 0.9 });
         visibleLine.setStyle(baseStyle());
         marker.getElement()?.querySelector(".status-pin")?.classList.remove("highlighted");
       };

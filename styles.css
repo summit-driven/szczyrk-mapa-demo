@@ -133,18 +133,18 @@ html, body {
   border-color: #4ade80;
 }
 
-/* Subtelny, płynny ruch w górę dokładnie w środku oryginalnej czarnej linii czynnego wyciągu */
-@keyframes liftGlide {
+/* Płynnie jadące w górę czarne kropeczki (wagoniki/krzesełka) na czynnych wyciągach */
+@keyframes liftDotsGlide {
   from { stroke-dashoffset: 0; }
-  to   { stroke-dashoffset: -14; }
+  to   { stroke-dashoffset: -18.1; }
 }
 
-path.lift-moving {
-  animation: liftGlide 1.5s linear infinite;
+path.lift-dots {
+  animation: liftDotsGlide 2.2s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  path.lift-moving { animation: none; }
+  path.lift-dots { animation: none; }
 }
 
 /* Przyciski Reset / Fullscreen w stylu Leaflet */
@@ -473,7 +473,8 @@ path.leaflet-interactive:focus,
 }
 
 .legend-line.lift-open {
-  background: repeating-linear-gradient(90deg, #059669 0 8px, transparent 8px 13px);
+  background: radial-gradient(circle, #0f172a 2.5px, transparent 3px) 0 50% / 11px 6px repeat-x;
+  height: 8px;
 }
 
 /* Camera list in drawer */
