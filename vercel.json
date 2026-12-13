@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/szczyrkowski/:path*",
+      "destination": "https://laravel.szczyrkowski.pl/api/szczyrkowski/:path*"
+    }
+  ]
+}

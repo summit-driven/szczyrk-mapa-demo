@@ -1,0 +1,5 @@
+[[redirects]]
+  from = "/api/szczyrkowski/*"
+  to = "https://laravel.szczyrkowski.pl/api/szczyrkowski/:splat"
+  status = 200
+  force = true

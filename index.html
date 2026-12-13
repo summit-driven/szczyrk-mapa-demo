@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Szczyrk Mountain Resort — Interaktywna Mapa Tras i Kolei</title>
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">SMR</div>
+        <div>
+          <div class="brand-title" data-i18n="appTitle">Szczyrk Mountain Resort — Interaktywna Mapa</div>
+          <div class="brand-sub">
+            <span data-i18n="season">Zima 2026/27</span>
+            <span class="source-pill">
+              <span class="source-dot"></span>
+              <span id="dataSourceText">...</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-chip"><span data-i18n="openLifts">Wyciągi</span>: <strong id="statLifts">—</strong></div>
+        <div class="stat-chip"><span data-i18n="openSlopes">Trasy</span>: <strong id="statSlopes">—</strong></div>
+      </div>
+
+      <div class="toolbar-right">
+        <button class="btn-filter active" id="toggleCamsBtn">📷 <span data-i18n="cameras">Kamery</span></button>
+        <button class="btn-filter btn-calibrate" id="toggleCalibrateBtn" data-i18n="calibrate" hidden>Kalibruj</button>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="pl">PL</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="sk">SK</button>
+          <button class="lang-btn" data-lang="cs">CS</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div id="map"></div>
+
+      <div class="map-hint" id="mapHint" data-i18n="mapHint">
+        Najedź na trasę lub wyciąg, aby zobaczyć warunki · Kliknij kamerę na żywo
+      </div>
+
+      <!-- Panel kalibracji (widoczny wyłącznie w trybie ?admin=1 lub Shift+E) -->
+      <div class="calibrate-panel" id="calibratePanel">
+        <h4 data-i18n="calTitle">Tryb kalibracji geometrii (Admin)</h4>
+        <div data-i18n="calDesc">Wybierz element. Przeciągaj żółte punkty lub kliknij mapę, aby dodać punkt.</div>
+        <div class="calibrate-controls">
+          <select id="calibrateSelect"></select>
+          <button id="calibrateUndoBtn" data-i18n="calUndo">Cofnij</button>
+          <button id="calibrateClearBtn" data-i18n="calClear">Wyczyść</button>
+          <button id="calibrateCopyBtn" class="primary" data-i18n="calCopy">Kopiuj routes.js</button>
+        </div>
+      </div>
+
+      <!-- Zwijany panel boczny (domyślnie zwinięty do paska ikon) -->
+      <aside class="drawer-shell" id="drawerShell">
+        <div class="icon-rail">
+          <button class="rail-btn" data-pane="legend" title="Legenda">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg>
+            <span data-i18n="railLegend">Legenda</span>
+          </button>
+          <button class="rail-btn" data-pane="list" title="Trasy i wyciągi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            <span data-i18n="railList">Lista</span>
+          </button>
+          <button class="rail-btn" data-pane="cams" title="Kamery na żywo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            <span data-i18n="railCams">Kamery</span>
+          </button>
+        </div>
+
+        <div class="drawer-content" id="drawerContent">
+          <div class="drawer-header">
+            <span id="drawerTitle">Legenda</span>
+            <button class="drawer-close" id="drawerCloseBtn" aria-label="Close">&times;</button>
+          </div>
+          <div class="drawer-body" id="drawerBody"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Wewnętrzny modal kamery na żywo -->
+  <div class="cam-modal-backdrop" id="camModalBackdrop" hidden>
+    <div class="cam-modal" role="dialog" aria-modal="true">
+      <div class="cam-modal-head">
+        <div>
+          <div class="cam-modal-title" id="camModalTitle">Kamera</div>
+          <div class="cam-modal-sub" id="camModalSub">Na żywo</div>
+        </div>
+        <div class="cam-modal-actions">
+          <a id="camModalExt" href="#" target="_blank" rel="noopener" class="cam-ext-link" data-i18n="openExternal">Otwórz na szczyrkowski.pl ↗</a>
+          <button class="cam-modal-close" id="camModalCloseBtn" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="cam-modal-frame-wrap">
+        <iframe id="camModalIframe" src="about:blank" allowfullscreen allow="autoplay; fullscreen"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="routes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
