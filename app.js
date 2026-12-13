@@ -439,18 +439,36 @@
   const editGroup = L.layerGroup().addTo(map);
   const layerMap = new Map();
   let activeTouchKey = null;
+  const isTouchDevice = window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
-  function clearTouchTooltip() {
-    if (!activeTouchKey) return;
-    const prev = layerMap.get(activeTouchKey);
-    if (prev) {
-      prev.unhighlight();
-      prev.marker.closeTooltip();
-    }
-    activeTouchKey = null;
+  // Jeden wspólny tooltip na całą mapę — gwarantuje, że nigdy nie pojawią się dwa naraz
+  const sharedTooltip = L.tooltip({
+    direction: "top",
+    offset: [0, -14],
+    className: "ski-tooltip",
+    opacity: 1,
+    interactive: false,
+  });
+
+  function showTooltipAt(latlng, html) {
+    sharedTooltip.setLatLng(latlng).setContent(html);
+    if (!map.hasLayer(sharedTooltip)) sharedTooltip.addTo(map);
   }
 
-  map.on("click", (e) => {
+  function hideTooltip() {
+    if (map.hasLayer(sharedTooltip)) map.removeLayer(sharedTooltip);
+  }
+
+  function clearTouchTooltip() {
+    if (activeTouchKey) {
+      const prev = layerMap.get(activeTouchKey);
+      if (prev) prev.unhighlight();
+      activeTouchKey = null;
+    }
+    hideTooltip();
+  }
+
+  map.on("click", () => {
     if (calibrateMode) return;
     clearTouchTooltip();
   });
@@ -458,6 +476,7 @@
   function renderMapLayers() {
     overlayGroup.clearLayers();
     layerMap.clear();
+    clearTouchTooltip();
 
     [...slopesData, ...liftsData].forEach((item) => {
       const pts = item.kind === "lift" ? GEOM.lifts[item.code] : GEOM.slopes[item.code];
@@ -487,17 +506,10 @@
 
       const tipHTML = buildMiniTooltipHTML(item);
 
-      hitLine.bindTooltip(tipHTML, {
-        sticky: true,
-        direction: "top",
-        offset: [0, -12],
-        className: "ski-tooltip",
-        opacity: 1,
-      });
-
       // Minimalny znacznik, przesunięty wg pinAnchors, żeby nie zasłaniać napisów
       const anchorFrac = (GEOM.pinAnchors && GEOM.pinAnchors[key]) ?? 0.5;
       const pinPos = pointAlongLine(pts, anchorFrac);
+      const pinLatLng = pxToLatLng(pinPos);
       const pinBg = item.kind === "lift" ? "#1e293b" : routeColor(item, true);
 
       const icon = L.divIcon({
@@ -506,18 +518,11 @@
         iconSize: [0, 0],
       });
 
-      const marker = L.marker(pxToLatLng(pinPos), {
+      const marker = L.marker(pinLatLng, {
         icon,
         interactive: !calibrateMode,
         keyboard: false,
       }).addTo(overlayGroup);
-
-      marker.bindTooltip(tipHTML, {
-        direction: "top",
-        offset: [0, -14],
-        className: "ski-tooltip",
-        opacity: 1,
-      });
 
       const highlight = () => {
         visibleLine.setStyle({ weight: 8, opacity: 1 });
@@ -531,6 +536,21 @@
         marker.getElement()?.querySelector(".micro-pin")?.classList.remove("highlighted");
       };
 
+      const onHover = (e) => {
+        if (isTouchDevice || activeTouchKey) return;
+        highlight();
+        showTooltipAt(e.latlng || pinLatLng, tipHTML);
+      };
+      const onHoverMove = (e) => {
+        if (isTouchDevice || activeTouchKey) return;
+        showTooltipAt(e.latlng, tipHTML);
+      };
+      const onHoverOut = () => {
+        if (isTouchDevice || activeTouchKey) return;
+        unhighlight();
+        hideTooltip();
+      };
+
       const onTap = (e) => {
         L.DomEvent.stopPropagation(e);
         if (activeTouchKey === key) {
@@ -540,17 +560,23 @@
         clearTouchTooltip();
         activeTouchKey = key;
         highlight();
-        marker.openTooltip();
+        showTooltipAt(e.latlng || pinLatLng, tipHTML);
       };
 
-      hitLine.on("mouseover", highlight);
-      hitLine.on("mouseout", () => { if (activeTouchKey !== key) unhighlight(); });
+      hitLine.on("mouseover", onHover);
+      hitLine.on("mousemove", onHoverMove);
+      hitLine.on("mouseout", onHoverOut);
       hitLine.on("click", onTap);
-      marker.on("mouseover", highlight);
-      marker.on("mouseout", () => { if (activeTouchKey !== key) unhighlight(); });
+
+      marker.on("mouseover", () => {
+        if (isTouchDevice || activeTouchKey) return;
+        highlight();
+        showTooltipAt(pinLatLng, tipHTML);
+      });
+      marker.on("mouseout", onHoverOut);
       marker.on("click", onTap);
 
-      layerMap.set(key, { item, visibleLine, hitLine, marker, highlight, unhighlight });
+      layerMap.set(key, { item, visibleLine, hitLine, marker, pinLatLng, tipHTML, highlight, unhighlight });
     });
   }
 
@@ -714,12 +740,10 @@
         if (!entry) return;
         map.flyToBounds(entry.visibleLine.getBounds().pad(0.6), { maxZoom: 2.5, duration: 0.45 });
         setTimeout(() => {
+          clearTouchTooltip();
+          activeTouchKey = key;
           entry.highlight();
-          entry.marker.openTooltip();
-          setTimeout(() => {
-            entry.unhighlight();
-            entry.marker.closeTooltip();
-          }, 2600);
+          showTooltipAt(entry.pinLatLng, entry.tipHTML);
         }, 350);
       });
       container.appendChild(row);
