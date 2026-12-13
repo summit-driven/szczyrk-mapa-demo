@@ -133,14 +133,14 @@ html, body {
   border-color: #4ade80;
 }
 
-/* Subtelny, płynny ruch w górę na czynnych wyciągach */
+/* Subtelny, płynny ruch w górę dokładnie w środku oryginalnej czarnej linii czynnego wyciągu */
 @keyframes liftGlide {
   from { stroke-dashoffset: 0; }
-  to   { stroke-dashoffset: -15; }
+  to   { stroke-dashoffset: -14; }
 }
 
 path.lift-moving {
-  animation: liftGlide 1.4s linear infinite;
+  animation: liftGlide 1.5s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -509,39 +509,32 @@ path.leaflet-interactive:focus,
 
 .cam-row-icon svg { width: 16px; height: 16px; }
 
-/* Minimal non-obstructing map pins */
-.micro-pin {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  font-weight: 800;
-  font-size: 10px;
-  line-height: 1;
-  color: #fff;
-  border: 1.5px solid #fff;
-  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.38);
+/* Minimalna kropka statusu bez dublowania numerów z oryginalnej mapy */
+.status-pin {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
   transform: translate(-50%, -50%);
-  transition: transform 0.12s ease, opacity 0.12s ease;
-  white-space: nowrap;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
 }
 
-.micro-pin.open {
-  box-shadow: 0 0 0 1.5px #22c55e, 0 2px 6px rgba(15, 23, 42, 0.35);
+.status-pin.open {
+  background: #22c55e;
 }
 
-.micro-pin.closed {
-  opacity: 0.55;
-  filter: saturate(0.25);
+.status-pin.closed {
+  background: #ef4444;
+  opacity: 0.82;
 }
 
-.micro-pin:hover,
-.micro-pin.highlighted {
-  transform: translate(-50%, -50%) scale(1.25);
+.status-pin:hover,
+.status-pin.highlighted {
+  transform: translate(-50%, -50%) scale(1.45);
   opacity: 1 !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 2px 8px rgba(15, 23, 42, 0.45);
   z-index: 950;
 }
 

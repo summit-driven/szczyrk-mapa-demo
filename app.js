@@ -515,16 +515,43 @@
 
       const key = `${item.kind}:${item.code}`;
       const latlngs = pts.map(pxToLatLng);
-      const color = routeColor(item);
       const isOpen = item.open;
+      const isLift = item.kind === "lift";
       const dimmed = openOnlyMode && !isOpen;
+      const glowColor = isLift ? "#22c55e" : routeColor(item, true);
+
+      // Zero dublowania kolorowych linii na trasach!
+      // - Czynne wyciągi: cienki, jasny przerywany ślad jadący w górę po oryginalnej czarnej linii.
+      // - Trasy i nieczynne wyciągi: niewidoczna w spoczynku (oryginał mapy zostaje 100% czysty),
+      //   a po najechaniu lub w trybie "tylko czynne" pojawia się miękka poświata.
+      const baseStyle = () => {
+        if (isLift && isOpen && !dimmed) {
+          return {
+            color: "#4ade80",
+            weight: 2.5,
+            opacity: 0.92,
+            dashArray: "5 9",
+          };
+        }
+        if (openOnlyMode && isOpen) {
+          return {
+            color: glowColor,
+            weight: 7,
+            opacity: 0.35,
+            dashArray: null,
+          };
+        }
+        return {
+          color: glowColor,
+          weight: 6,
+          opacity: 0,
+          dashArray: null,
+        };
+      };
 
       const visibleLine = L.polyline(latlngs, {
-        color,
-        weight: isOpen ? (item.kind === "lift" ? 4 : 5.5) : 3,
-        opacity: dimmed ? 0.08 : isOpen ? 0.85 : 0.4,
-        dashArray: isOpen ? (item.kind === "lift" ? "9 6" : null) : "5 7",
-        className: isOpen && item.kind === "lift" ? "lift-moving" : "",
+        ...baseStyle(),
+        className: isOpen && isLift ? "lift-moving" : "",
         lineCap: "round",
         lineJoin: "round",
         interactive: false,
@@ -539,15 +566,14 @@
 
       const tipHTML = buildMiniTooltipHTML(item);
 
-      // Minimalny znacznik, przesunięty wg pinAnchors, żeby nie zasłaniać napisów
+      // Sama czysta kropka statusu (zielona/czerwona) — zero dublowania numerów z oryginalnej mapy!
       const anchorFrac = (GEOM.pinAnchors && GEOM.pinAnchors[key]) ?? 0.5;
       const pinPos = pointAlongLine(pts, anchorFrac);
       const pinLatLng = pxToLatLng(pinPos);
-      const pinBg = item.kind === "lift" ? "#1e293b" : routeColor(item, true);
 
       const icon = L.divIcon({
         className: "",
-        html: `<div class="micro-pin ${isOpen ? "open" : "closed"}" style="background:${pinBg}; ${dimmed ? "display:none;" : ""}">${item.code}</div>`,
+        html: `<div class="status-pin ${isOpen ? "open" : "closed"}" style="${dimmed ? "display:none;" : ""}"></div>`,
         iconSize: [0, 0],
       });
 
@@ -558,15 +584,17 @@
       }).addTo(overlayGroup);
 
       const highlight = () => {
-        visibleLine.setStyle({ weight: 8, opacity: 1 });
-        marker.getElement()?.querySelector(".micro-pin")?.classList.add("highlighted");
+        visibleLine.setStyle({
+          color: glowColor,
+          weight: isLift ? 5 : 9,
+          opacity: isLift ? 0.95 : 0.42,
+          dashArray: isLift && isOpen ? "5 9" : null,
+        });
+        marker.getElement()?.querySelector(".status-pin")?.classList.add("highlighted");
       };
       const unhighlight = () => {
-        visibleLine.setStyle({
-          weight: isOpen ? (item.kind === "lift" ? 4 : 5.5) : 3,
-          opacity: dimmed ? 0.08 : isOpen ? 0.85 : 0.4,
-        });
-        marker.getElement()?.querySelector(".micro-pin")?.classList.remove("highlighted");
+        visibleLine.setStyle(baseStyle());
+        marker.getElement()?.querySelector(".status-pin")?.classList.remove("highlighted");
       };
 
       const onHover = (e) => {
@@ -680,11 +708,9 @@
       bodyEl.innerHTML = `
         <div class="legend-section">
           <h5>${t("legRoutes")}</h5>
-          <div class="legend-row"><span class="legend-line" style="background:#0284c7"></span><span>${t("legEasy")}</span></div>
-          <div class="legend-row"><span class="legend-line" style="background:#dc2626"></span><span>${t("legMedium")}</span></div>
-          <div class="legend-row"><span class="legend-line" style="background:#111827"></span><span>${t("legHard")}</span></div>
+          <div class="legend-row"><span class="status-dot open" style="width:11px;height:11px;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;"></span><span>${t("open")}</span></div>
+          <div class="legend-row"><span class="status-dot closed" style="width:11px;height:11px;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;"></span><span>${t("closed")}</span></div>
           <div class="legend-row"><span class="legend-line lift-open"></span><span>${t("legLiftOpen")}</span></div>
-          <div class="legend-row"><span class="legend-line dashed"></span><span>${t("legClosed")}</span></div>
         </div>
         <div class="legend-section">
           <h5>${t("legSnow")}</h5>
