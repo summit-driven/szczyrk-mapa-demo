@@ -221,6 +221,36 @@
   map.setMaxBounds(bounds.pad(0.05));
   map.fitBounds(bounds);
 
+  // Subtelne przyciski Resetuj widok i Pełny ekran pod + / -
+  const ExtraControls = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd() {
+      const container = L.DomUtil.create("div", "leaflet-bar leaflet-control leaflet-control-extra");
+      const resetBtn = L.DomUtil.create("a", "", container);
+      resetBtn.href = "#";
+      resetBtn.title = "Reset zoom";
+      resetBtn.innerHTML = "⌖";
+      const fsBtn = L.DomUtil.create("a", "", container);
+      fsBtn.href = "#";
+      fsBtn.title = "Fullscreen";
+      fsBtn.innerHTML = "⛶";
+
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.on(resetBtn, "click", (e) => {
+        L.DomEvent.preventDefault(e);
+        map.fitBounds(bounds);
+      });
+      L.DomEvent.on(fsBtn, "click", (e) => {
+        L.DomEvent.preventDefault(e);
+        const root = document.documentElement;
+        if (!document.fullscreenElement) root.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+      return container;
+    },
+  });
+  new ExtraControls().addTo(map);
+
   const pxToLatLng = (pt) => map.unproject([pt[0], pt[1]], MAX_ZOOM - 1);
   const latLngToPx = (ll) => {
     const p = map.project(ll, MAX_ZOOM - 1);
@@ -427,6 +457,7 @@
   let liftsData = [];
   let slopesData = [];
   let showCameras = true;
+  let openOnlyMode = false;
   let activeDrawerPane = null; // null (domyślnie zwinięty!) | "legend" | "list" | "cams"
   let activeListTab = "slopes";
   let calibrateMode = false;
@@ -486,12 +517,14 @@
       const latlngs = pts.map(pxToLatLng);
       const color = routeColor(item);
       const isOpen = item.open;
+      const dimmed = openOnlyMode && !isOpen;
 
       const visibleLine = L.polyline(latlngs, {
         color,
-        weight: isOpen ? (item.kind === "lift" ? 4.5 : 5.5) : 3,
-        opacity: isOpen ? 0.85 : 0.4,
+        weight: isOpen ? (item.kind === "lift" ? 4 : 5.5) : 3,
+        opacity: dimmed ? 0.08 : isOpen ? 0.85 : 0.4,
         dashArray: isOpen ? (item.kind === "lift" ? "9 6" : null) : "5 7",
+        className: isOpen && item.kind === "lift" ? "lift-moving" : "",
         lineCap: "round",
         lineJoin: "round",
         interactive: false,
@@ -501,7 +534,7 @@
         color: "#000",
         weight: 22,
         opacity: 0,
-        interactive: !calibrateMode,
+        interactive: !calibrateMode && !dimmed,
       }).addTo(overlayGroup);
 
       const tipHTML = buildMiniTooltipHTML(item);
@@ -514,13 +547,13 @@
 
       const icon = L.divIcon({
         className: "",
-        html: `<div class="micro-pin ${isOpen ? "open" : "closed"}" style="background:${pinBg};">${item.code}</div>`,
+        html: `<div class="micro-pin ${isOpen ? "open" : "closed"}" style="background:${pinBg}; ${dimmed ? "display:none;" : ""}">${item.code}</div>`,
         iconSize: [0, 0],
       });
 
       const marker = L.marker(pinLatLng, {
         icon,
-        interactive: !calibrateMode,
+        interactive: !calibrateMode && !dimmed,
         keyboard: false,
       }).addTo(overlayGroup);
 
@@ -530,8 +563,8 @@
       };
       const unhighlight = () => {
         visibleLine.setStyle({
-          weight: isOpen ? (item.kind === "lift" ? 4.5 : 5.5) : 3,
-          opacity: isOpen ? 0.85 : 0.4,
+          weight: isOpen ? (item.kind === "lift" ? 4 : 5.5) : 3,
+          opacity: dimmed ? 0.08 : isOpen ? 0.85 : 0.4,
         });
         marker.getElement()?.querySelector(".micro-pin")?.classList.remove("highlighted");
       };
@@ -840,6 +873,16 @@
     showCameras = !showCameras;
     e.currentTarget.classList.toggle("active", showCameras);
     renderCameras();
+  });
+
+  // Kliknięcie liczników w górnym pasku przełącza widok "tylko czynne" bez dodatkowych przycisków
+  document.querySelectorAll(".stat-chip").forEach((chip) => {
+    chip.title = "Kliknij, aby pokazać tylko czynne";
+    chip.addEventListener("click", () => {
+      openOnlyMode = !openOnlyMode;
+      document.querySelectorAll(".stat-chip").forEach((c) => c.classList.toggle("active-filter", openOnlyMode));
+      renderMapLayers();
+    });
   });
 
   document.querySelectorAll(".rail-btn").forEach((btn) => {
